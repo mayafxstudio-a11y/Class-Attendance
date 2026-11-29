@@ -177,6 +177,9 @@ table.grid{border-collapse:collapse;width:100%;font-size:13px;font-variant-numer
 .card,.bcard,.row,.tile{box-shadow:0 1px 2px rgb(0 0 0 / .05)}
 .tabs button[aria-current="page"]{position:relative}
 .tabs button[aria-current="page"]::before{content:"";position:absolute;top:0;left:25%;right:25%;height:3px;border-radius:0 0 3px 3px;background:var(--accent)}
+.sub-row{border:1px solid var(--line);border-radius:12px;padding:6px 12px;background:var(--surface)}
+.sub-row.on{border-color:var(--ok);background:var(--ok-soft)}
+.sub-row .att[aria-pressed="true"]{background:none}
 .err{color:var(--bad);font-size:13px;font-weight:600;min-height:0}
 .av{width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none;display:inline-grid;place-items:center;background:var(--line);overflow:hidden}
 .av.init{background:var(--accent-soft);color:var(--accent);font-weight:800}
@@ -230,7 +233,10 @@ function avatar(name,photo,size){
 
 /* ---------- state ---------- */
 function emptyState(){return {v:1,at:0,sample:false,owner:{name:'Sensei',photo:''},sheet:{url:'',token:'',auto:true,last:0},batches:[],students:[],trainers:[],sessions:{},payments:[]}}
-function normalize(o){if(!o.payments)o.payments=[];if(!o.owner)o.owner={name:'Sensei',photo:''};if(!o.sheet)o.sheet={url:'',token:''};if(o.sheet.auto==null)o.sheet.auto=true;if(!o.sheet.last)o.sheet.last=0;if(!o.sheet.token)o.sheet.token=secretWord();o.trainers.forEach(function(t){if(t.photo==null)t.photo=''});return o}
+function normalize(o){if(!o.payments)o.payments=[];if(!o.owner)o.owner={name:'Sensei',photo:''};if(!o.sheet)o.sheet={url:'',token:''};if(o.sheet.auto==null)o.sheet.auto=true;if(!o.sheet.last)o.sheet.last=0;if(!o.sheet.token)o.sheet.token=secretWord();o.trainers.forEach(function(t){if(t.photo==null)t.photo=''});Object.keys(o.sessions||{}).forEach(function(k){var s=o.sessions[k];if(!s.subs){s.subs=(s.by&&s.by!=='me')?[{by:s.by,pay:+s.pay||0,paid:!!s.paid}]:[]}delete s.by;delete s.pay;delete s.paid});return o}
+function subsOf(s){return (s&&s.subs)||[]}
+function takenBySubs(s){return subsOf(s).length>0}
+function subNames(s){return subsOf(s).map(function(x){var t=trainerOf(x.by);return t?t.name:'Former trainer'}).join(', ')}
 
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
@@ -264,7 +270,8 @@ function seed(){
       n++;
       var ids=S.students.filter(function(s){return s.batchId===b.id}).filter(function(){return rnd()<0.78}).map(function(s){return s.id});
       var sub=(n%4===3)?S.trainers[n%2]:null;
-      S.sessions[date+'|'+b.id]={p:ids,by:sub?sub.id:'me',pay:sub?sub.rate:0,paid:sub?i>9:false};
+      var subs=sub?[{by:sub.id,pay:sub.rate,paid:i>9}]:[];if(n%9===4)subs=S.trainers.map(function(t){return {by:t.id,pay:t.rate,paid:i>9}});
+      S.sessions[date+'|'+b.id]={p:ids,subs:subs};
     });
   }
   return S;
@@ -338,7 +345,7 @@ function studentsOf(bid){return S.students.filter(function(s){return s.batchId==
 function trainerOf(id){return S.trainers.find(function(t){return t.id===id})}
 function sess(bid,date,create){
   var k=date+'|'+bid;
-  if(!S.sessions[k]&&create)S.sessions[k]={p:[],by:'me',pay:0,paid:false};
+  if(!S.sessions[k]&&create)S.sessions[k]={p:[],subs:[]};
   return S.sessions[k];
 }
 function status(st){
@@ -392,8 +399,8 @@ function classesHTML(){
   var todays=S.batches.filter(function(b){return b.days.indexOf(w)>=0||sess(b.id,t)});
   if(S.batches.length){
     var pres=0,tot=0,done=0,due=S.students.filter(function(s){return status(s).due}).length,owe=0;
-    todays.forEach(function(b){var s=sess(b.id,t);tot+=studentsOf(b.id).length;if(s&&(s.p.length||s.by!=='me')){done++;pres+=s.p.length}});
-    Object.keys(S.sessions).forEach(function(k){var s=S.sessions[k];if(s.by!=='me'&&!s.paid)owe+=+s.pay||0});
+    todays.forEach(function(b){var s=sess(b.id,t);tot+=studentsOf(b.id).length;if(s&&(s.p.length||takenBySubs(s))){done++;pres+=s.p.length}});
+    Object.keys(S.sessions).forEach(function(k){subsOf(S.sessions[k]).forEach(function(x){if(!x.paid)owe+=+x.pay||0})});
     h+='<div class="hero"><div><small>Present today</small><b>'+pres+'<span>/'+tot+'</span></b></div><div><small>Classes done</small><b>'+done+'<span>/'+todays.length+'</span></b></div><button data-a="tab" data-v="summary"><small>Plans due</small><b class="'+(due?'hot':'')+'">'+due+'</b></button><button data-a="tab" data-v="pay"><small>Owed to trainers</small><b class="'+(owe?'hot':'')+'">'+money(owe)+'</b></button></div>';
     if(!sheetReady())h+='<div class="banner" style="background:var(--accent-soft);color:var(--accent)"><span>Connect your Google Sheet so every change is saved there too.</span><button class="mini" data-a="tab" data-v="settings">Set up</button></div>';
   }
@@ -408,9 +415,9 @@ function classesHTML(){
   return h;
 }
 function batchCard(b,isToday){
-  var n=studentsOf(b.id).length,s=sess(b.id,today()),taken=s&&(s.p.length||s.by!=='me'),meta,cls='';
+  var n=studentsOf(b.id).length,s=sess(b.id,today()),taken=s&&(s.p.length||takenBySubs(s)),meta,cls='';
   if(isToday){
-    if(taken){var tr=s.by!=='me'?trainerOf(s.by):null;meta=s.p.length+' of '+n+' present'+(s.by!=='me'?' · taken by '+(tr?tr.name:'a trainer'):'');cls='done'}
+    if(taken){meta=s.p.length+' of '+n+' present'+(takenBySubs(s)?' · taken by '+subNames(s):'');cls='done'}
     else{meta='Attendance not taken yet';cls='todo'}
   }else{
     var dc=dueCount(b.id);
@@ -456,14 +463,19 @@ function dayHTML(b){
   var list=studentsOf(b.id),s=sess(b.id,ui.date),present=s?s.p:[],w=parse(ui.date).getDay(),usual=b.days.indexOf(w)>=0,h='';
   h+='<div class="datebar"><button class="icon-btn" data-a="dprev" aria-label="Previous day">‹</button><label><span class="hint" style="display:none">Date</span><input type="date" id="dateIn" data-c="date" value="'+ui.date+'" aria-label="Class date"></label><button class="icon-btn" data-a="dnext" aria-label="Next day">›</button></div>';
   h+='<p class="hint">'+esc(wd(ui.date))+' · '+(usual?'Usual class day':'Not a usual class day')+(ui.date!==today()?' · <button class="mini" data-a="gotoday">Go to today</button>':'')+'</p>';
-  var by=s?s.by:'me';
-  var byT=by==='me'?null:trainerOf(by);
-  h+='<div class="card"><div class="stack"><div class="byrow">'+(by==='me'?avatar(S.owner.name,S.owner.photo,44):avatar(byT?byT.name:'?',byT?byT.photo:'',44))+'<label class="field grow"><span>Class taken by</span><select data-c="by" id="byIn"><option value="me"'+(by==='me'?' selected':'')+'>'+esc(S.owner.name)+' (me)</option>'+
-    S.trainers.map(function(t){return '<option value="'+t.id+'"'+(by===t.id?' selected':'')+'>'+esc(t.name)+'</option>'}).join('')+
-    (by!=='me'&&!trainerOf(by)?'<option value="'+esc(by)+'" selected>Former trainer</option>':'')+'</select></label></div>';
-  if(by!=='me'){
-    h+='<div class="two"><label class="field"><span>Pay for this class (₹)</span><input type="number" inputmode="numeric" min="0" id="payIn" data-c="pay" value="'+(s?s.pay:0)+'"></label>'+
-      '<div class="field"><span>Payment</span><button class="btn" data-a="paidtoggle" aria-pressed="'+(!!s.paid)+'" style="'+(s.paid?'color:var(--ok);border-color:var(--ok)':'color:var(--bad);border-color:var(--bad)')+'">'+(s.paid?'Paid':'Not paid yet')+'</button></div></div>';
+  var subs=subsOf(s),mine=!subs.length&&!ui.pickSubs;
+  h+='<div class="card"><div class="stack"><div class="field"><span>Class taken by</span><div class="seg" role="group" aria-label="Class taken by"><button data-a="takenMe" aria-pressed="'+mine+'">'+esc(S.owner.name)+' (me)</button><button data-a="takenSubs" aria-pressed="'+(!mine)+'">Other trainers</button></div></div>';
+  if(!mine){
+    if(!S.trainers.length)h+='<p class="hint">Add trainers in Settings first.</p>';
+    h+='<p class="hint">Tick everyone who took this class. '+(subs.length?subs.length+' selected · total '+money(subs.reduce(function(a,x){return a+(+x.pay||0)},0)):'None selected yet')+'</p><div class="list">';
+    var ids=S.trainers.map(function(t){return t.id});
+    subs.forEach(function(x){if(ids.indexOf(x.by)<0)ids.push(x.by)});
+    h+=ids.map(function(id){
+      var t=trainerOf(id),x=subs.find(function(y){return y.by===id}),on=!!x;
+      var r='<div class="sub-row'+(on?' on':'')+'"><button class="att" data-a="togSub" data-id="'+esc(id)+'" aria-pressed="'+on+'" style="border:0;background:none;padding:0;min-height:44px">'+avatar(t?t.name:'?',t?t.photo:'',40)+'<span class="grow"><span style="font-weight:600">'+esc(t?t.name:'Former trainer')+'</span>'+(t?'<br><span class="hint">'+money(t.rate)+' per class</span>':'')+'</span><span class="box" aria-hidden="true">✓</span></button>';
+      if(on)r+='<div class="two" style="margin-top:8px"><label class="field"><span>Pay (₹)</span><input type="number" inputmode="numeric" min="0" id="pay-'+esc(id)+'" data-c="subpay" data-id="'+esc(id)+'" value="'+(+x.pay||0)+'"></label><div class="field"><span>Payment</span><button class="btn" data-a="subpaid" data-id="'+esc(id)+'" aria-pressed="'+(!!x.paid)+'" style="'+(x.paid?'color:var(--ok);border-color:var(--ok)':'color:var(--bad);border-color:var(--bad)')+'">'+(x.paid?'Paid':'Not paid yet')+'</button></div></div>';
+      return r+'</div>';
+    }).join('')+'</div>';
   }
   h+='</div></div>';
   var pc=list.filter(function(x){return present.indexOf(x.id)>=0}).length;
@@ -497,10 +509,10 @@ function sumHTML(){
   S.batches.forEach(function(b){per[b.id]={b:b,held:0,pres:0,cap:0,coll:0,cost:0}});
   Object.keys(S.sessions).filter(function(k){return k.indexOf(m)===0}).forEach(function(k){
     var s=S.sessions[k],bid=k.split('|')[1],r=per[bid];
-    if(!r||!(s.p.length||s.by!=='me'))return;
+    if(!r||!(s.p.length||takenBySubs(s)))return;
     var n=studentsOf(bid).length;
     r.held++;r.pres+=s.p.length;r.cap+=n;held++;pres+=s.p.length;cap+=n;
-    if(s.by!=='me'){var c=+s.pay||0;r.cost+=c;viaTr++;if(s.paid)paidTr+=c;else owedTr+=c}
+    if(takenBySubs(s)){viaTr++;subsOf(s).forEach(function(x){var c=+x.pay||0;r.cost+=c;if(x.paid)paidTr+=c;else owedTr+=c})}
   });
   var pays=S.payments.filter(function(p){return p.date.indexOf(m)===0}).sort(function(a,b){return b.date.localeCompare(a.date)});
   pays.forEach(function(p){coll+=+p.amount||0;if(per[p.batchId])per[p.batchId].coll+=+p.amount||0});
@@ -578,15 +590,17 @@ function settingsHTML(){
 
 /* Pay tab */
 function payRows(m){
-  return Object.keys(S.sessions).filter(function(k){return k.indexOf(m)===0&&S.sessions[k].by!=='me'}).map(function(k){
-    var p=k.split('|');return {k:k,date:p[0],bid:p[1],s:S.sessions[k]};
-  }).sort(function(a,b){return b.date.localeCompare(a.date)});
+  var out=[];
+  Object.keys(S.sessions).filter(function(k){return k.indexOf(m)===0}).forEach(function(k){
+    var p=k.split('|');subsOf(S.sessions[k]).forEach(function(x){out.push({k:k+'#'+x.by,date:p[0],bid:p[1],s:x})});
+  });
+  return out.sort(function(a,b){return b.date.localeCompare(a.date)});
 }
 function payHTML(){
   var m=ui.payMonth,rows=payRows(m),owed=0,paid=0;
   rows.forEach(function(r){if(r.s.paid)paid+=+r.s.pay||0;else owed+=+r.s.pay||0});
   var h='<div class="datebar"><button class="icon-btn" data-a="pprev" aria-label="Previous month">‹</button><div class="card" style="flex:1;text-align:center;font-weight:700;padding:10px">'+esc(monthLabel(m))+'</div><button class="icon-btn" data-a="pnext" aria-label="Next month">›</button></div>';
-  h+='<div class="tiles"><div class="tile" style="grid-column:1/-1"><small>Total for '+esc(monthLabel(m))+'</small><b>'+money(owed+paid)+'</b><em>'+rows.length+(rows.length===1?' substitute class':' substitute classes')+'</em></div><div class="tile owe"><small>Still to pay</small><b>'+money(owed)+'</b></div><div class="tile"><small>Paid</small><b>'+money(paid)+'</b></div></div>';
+  h+='<div class="tiles"><div class="tile" style="grid-column:1/-1"><small>Total for '+esc(monthLabel(m))+'</small><b>'+money(owed+paid)+'</b><em>'+(function(){var u={};rows.forEach(function(r){u[r.k.split('#')[0]]=1});var n=Object.keys(u).length;return n+(n===1?' class':' classes')+' by trainers · '+rows.length+(rows.length===1?' trainer payment':' trainer payments')})()+'</em></div><div class="tile owe"><small>Still to pay</small><b>'+money(owed)+'</b></div><div class="tile"><small>Paid</small><b>'+money(paid)+'</b></div></div>';
   h+='<div class="sec-h"><h2>Trainers</h2><span>'+S.trainers.length+'</span></div>';
   if(!S.trainers.length)h+='<p class="empty">Add the trainers who take classes when you can’t.</p>';
   var ids=S.trainers.map(function(t){return t.id});
@@ -621,7 +635,7 @@ function attendanceRows(){
   Object.keys(S.sessions).sort().forEach(function(k){
     var p=k.split('|'),s=S.sessions[k],b=batchOf(p[1]);
     if(!b)return;
-    studentsOf(b.id).forEach(function(st){rows.push([p[0],b.village,st.name,s.p.indexOf(st.id)>=0?'Yes':'No',whoTook(s.by)])});
+    studentsOf(b.id).forEach(function(st){rows.push([p[0],b.village,st.name,s.p.indexOf(st.id)>=0?'Yes':'No',takenBySubs(s)?subNames(s):S.owner.name])});
   });
   return rows;
 }
@@ -636,8 +650,7 @@ function trainersRows(){
   var rows=[['Date','Village','Trainer','Amount','Paid']];
   Object.keys(S.sessions).sort().forEach(function(k){
     var p=k.split('|'),s=S.sessions[k],b=batchOf(p[1]);
-    if(s.by==='me')return;
-    rows.push([p[0],b?b.village:'',whoTook(s.by),s.pay||0,s.paid?'Yes':'No']);
+    subsOf(s).forEach(function(x){rows.push([p[0],b?b.village:'',whoTook(x.by),+x.pay||0,x.paid?'Yes':'No'])});
   });
   return rows;
 }
@@ -648,7 +661,7 @@ var SHEET_SCRIPT="/**\n * Class Attendance: Google Sheet receiver.\n *\n * Setup
 var EXPORTS={
   attendance:['Attendance rows','One row per student per class. Paste into a Google Sheet at cell A1.',attendanceTSV],
   fees:['Fees received','One row per payment. Paste into a Google Sheet at cell A1.',feesTSV],
-  trainers:['Trainer pay','One row per substitute class. Paste into a Google Sheet at cell A1.',trainersTSV],
+  trainers:['Trainer pay','One row per trainer per class. Paste into a Google Sheet at cell A1.',trainersTSV],
   backup:['Backup','Keep this text safe. Use Restore from backup to load it again.',function(){return JSON.stringify(S)}]
 };
 function exportSheet(){
@@ -715,12 +728,12 @@ function render(){
 /* ---------- actions ---------- */
 var A={
   tab:function(d){ui.tab=d.v;ui.batch=null;render()},
-  open:function(d){ui.batch=d.id;ui.btab=d.t||'students';ui.date=today();ui.grid=false;ui.month=today().slice(0,7);render();$('main').scrollTop=0},
+  open:function(d){ui.pickSubs=false;ui.batch=d.id;ui.btab=d.t||'students';ui.date=today();ui.grid=false;ui.month=today().slice(0,7);render();$('main').scrollTop=0},
   back:function(){ui.batch=null;render()},
   btab:function(d){ui.btab=d.v;render()},
   gridmode:function(d){ui.grid=d.v==='month';if(ui.grid)ui.month=ui.date.slice(0,7);render()},
-  dprev:function(){ui.date=addDays(ui.date,-1);render()},
-  dnext:function(){ui.date=addDays(ui.date,1);render()},
+  dprev:function(){ui.date=addDays(ui.date,-1);ui.pickSubs=false;render()},
+  dnext:function(){ui.date=addDays(ui.date,1);ui.pickSubs=false;render()},
   gotoday:function(){ui.date=today();render()},
   mprev:function(){ui.month=shiftMonth(ui.month,-1);render()},
   mnext:function(){ui.month=shiftMonth(ui.month,1);render()},
@@ -737,8 +750,15 @@ var A={
   },
   allpresent:function(){var s=sess(ui.batch,ui.date,true);s.p=studentsOf(ui.batch).map(function(x){return x.id});save();render()},
   clearall:function(){var s=sess(ui.batch,ui.date,true);s.p=[];save();render()},
-  paidtoggle:function(){var s=sess(ui.batch,ui.date,true);s.paid=!s.paid;save();render()},
-  payone:function(d){var s=S.sessions[d.k];if(s){s.paid=!s.paid;save();render()}},
+  takenMe:function(){var s=sess(ui.batch,ui.date);if(s)s.subs=[];ui.pickSubs=false;save();render()},
+  takenSubs:function(){ui.pickSubs=true;render()},
+  togSub:function(d){
+    var s=sess(ui.batch,ui.date,true),i=s.subs.findIndex(function(x){return x.by===d.id});
+    if(i>=0)s.subs.splice(i,1);else{var t=trainerOf(d.id);s.subs.push({by:d.id,pay:t?t.rate:0,paid:false})}
+    ui.pickSubs=true;save();render();
+  },
+  subpaid:function(d){var x=subsOf(sess(ui.batch,ui.date)).find(function(y){return y.by===d.id});if(x){x.paid=!x.paid;save();render()}},
+  payone:function(d){var i=d.k.lastIndexOf('#'),s=S.sessions[d.k.slice(0,i)],id=d.k.slice(i+1),x=subsOf(s).find(function(y){return y.by===id});if(x){x.paid=!x.paid;save();render()}},
   payall:function(d){payRows(ui.payMonth).forEach(function(r){if(r.s.by===d.id)r.s.paid=true});save();render()},
   renew:function(d){
     var st=S.students.find(function(x){return x.id===d.id});if(!st)return;
@@ -869,13 +889,8 @@ var C={
     img.onerror=function(){URL.revokeObjectURL(url);err('That photo could not be read. Try another one.')};
     img.src=url;
   },
-  date:function(el){if(el.value){ui.date=el.value;render()}},
-  by:function(el){
-    var s=sess(ui.batch,ui.date,true);s.by=el.value;
-    var t=trainerOf(el.value);s.pay=t?t.rate:0;s.paid=false;
-    save();render();
-  },
-  pay:function(el){var s=sess(ui.batch,ui.date,true);s.pay=Math.max(0,+el.value||0);save();render()},
+  date:function(el){if(el.value){ui.date=el.value;ui.pickSubs=false;render()}},
+  subpay:function(el){var x=subsOf(sess(ui.batch,ui.date)).find(function(y){return y.by===el.dataset.id});if(x){x.pay=Math.max(0,+el.value||0);save();render()}},
   plan:function(el){
     var f=$('f-fee'),v=+f.value;
     if(!v||v===PLANS.monthly.fee||v===PLANS.annual.fee)f.value=PLANS[el.value].fee;
