@@ -1,4 +1,6 @@
-# Class Attendance
+# WMA Class Attendance
+
+Attendance app for **Werewolf Martial Arts** (Bicholim).
 
 A single-file attendance app for classes held in several villages. Open `index.html` in any browser, no install or server needed.
 

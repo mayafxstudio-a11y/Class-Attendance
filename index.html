@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2A2733">
-<title>Class Attendance</title>
+<title>WMA Class Attendance</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Shippori+Mincho:wght@600;800&display=swap" rel="stylesheet">
@@ -47,7 +47,7 @@ h1,h2,h3,p{margin:0}
 .top .grow{flex:1;min-width:0}
 .title{font:800 22px/1.15 var(--font-display);letter-spacing:.01em;text-wrap:balance}
 .subtitle{color:var(--bar-muted);font-size:13px;margin-top:2px}
-.stamp{width:34px;height:34px;border-radius:8px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:800 15px/1 var(--font-display);flex:none}
+.stamp{min-width:40px;height:40px;padding:0 7px;border-radius:50%;overflow:hidden;letter-spacing:.02em;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:800 15px/1 var(--font-display);flex:none}
 .sync{font-size:12px;color:var(--bar-muted);display:flex;align-items:center;gap:6px;white-space:nowrap}
 .sync i{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block}
 .sync.saved i{background:var(--ok)} .sync.saving i{background:var(--warn)}
@@ -195,6 +195,8 @@ table.grid{border-collapse:collapse;width:100%;font-size:13px;font-variant-numer
 /* ---------- motion and polish ---------- */
 :root{--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.34,1.56,.64,1)}
 .top{background:linear-gradient(135deg,var(--bar) 0%,color-mix(in srgb,var(--bar) 82%,var(--accent)) 100%)}
+.stamp img{width:40px;height:40px;object-fit:cover;margin:0 -7px;display:block}
+.foot-tag{text-align:center;color:var(--muted);font:600 13px/1.4 var(--font-display);letter-spacing:.04em;text-transform:uppercase;padding:8px 0 4px}
 .stamp{box-shadow:0 2px 10px color-mix(in srgb,var(--accent) 45%,transparent)}
 .btn,.mini,.icon-btn,.bcard,.row-main,.att,.seg button,.tabs button,.hero>button,.daypick span{position:relative;overflow:hidden;-webkit-tap-highlight-color:transparent}
 .btn.primary{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 88%,#fff) 0%,var(--accent) 100%);box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 35%,transparent)}
@@ -313,8 +315,9 @@ function avatar(name,photo,size){
 }
 
 /* ---------- state ---------- */
-function emptyState(){return {v:1,at:0,sample:false,owner:{name:'Sensei',photo:''},sheet:{url:'',token:'',auto:true,last:0},batches:[],students:[],trainers:[],sessions:{},payments:[]}}
-function normalize(o){if(!o.payments)o.payments=[];if(!o.owner)o.owner={name:'Sensei',photo:''};if(!o.sheet)o.sheet={url:'',token:''};if(o.sheet.auto==null)o.sheet.auto=true;if(!o.sheet.last)o.sheet.last=0;if(!o.sheet.token)o.sheet.token=secretWord();o.trainers.forEach(function(t){if(t.photo==null)t.photo=''});Object.keys(o.sessions||{}).forEach(function(k){var s=o.sessions[k];if(!s.subs){s.subs=(s.by&&s.by!=='me')?[{by:s.by,pay:+s.pay||0,paid:!!s.paid}]:[]}delete s.by;delete s.pay;delete s.paid});return o}
+function emptyState(){return {v:1,at:0,sample:false,school:defSchool(),owner:{name:'Sensei',photo:''},sheet:{url:'',token:'',auto:true,last:0},batches:[],students:[],trainers:[],sessions:{},payments:[]}}
+function defSchool(){return {name:'Werewolf Martial Arts',short:'WMA',tag:'Keep training until the belt turns black',logo:''}}
+function normalize(o){if(!o.school)o.school=defSchool();if(!o.payments)o.payments=[];if(!o.owner)o.owner={name:'Sensei',photo:''};if(!o.sheet)o.sheet={url:'',token:''};if(o.sheet.auto==null)o.sheet.auto=true;if(!o.sheet.last)o.sheet.last=0;if(!o.sheet.token)o.sheet.token=secretWord();o.trainers.forEach(function(t){if(t.photo==null)t.photo=''});Object.keys(o.sessions||{}).forEach(function(k){var s=o.sessions[k];if(!s.subs){s.subs=(s.by&&s.by!=='me')?[{by:s.by,pay:+s.pay||0,paid:!!s.paid}]:[]}delete s.by;delete s.pay;delete s.paid});return o}
 function subsOf(s){return (s&&s.subs)||[]}
 function takenBySubs(s){return subsOf(s).length>0}
 function subNames(s){return subsOf(s).map(function(x){var t=trainerOf(x.by);return t?t.name:'Former trainer'}).join(', ')}
@@ -454,7 +457,7 @@ function headerHTML(){
       '<button class="mini" data-a="editBatch" data-id="'+b.id+'">Edit batch</button></header>';
   }
   var sub=ui.tab==='pay'?'Substitute trainer pay':ui.tab==='summary'?'Attendance and money':ui.tab==='settings'?'Google Sheet, instructors, backup':fmt(today(),{weekday:'long',day:'numeric',month:'long'});
-  return '<header class="top"><div class="stamp" aria-hidden="true">CA</div><div class="grow"><h1 class="title">Class Attendance</h1><div class="subtitle">'+esc(sub)+'</div></div>'+
+  return '<header class="top"><div class="stamp" aria-hidden="true">'+(S.school.logo&&S.school.logo.indexOf('data:image/')===0?'<img src="'+esc(S.school.logo)+'" alt="">':esc(S.school.short||'WMA'))+'</div><div class="grow"><h1 class="title">'+esc(S.school.name||'Class Attendance')+'</h1><div class="subtitle">'+esc(sub)+'</div></div>'+
     '<div class="sync '+ui.sync+'" id="sync"><i></i><span>'+syncText()+'</span></div></header>';
 }
 function daysText(b){
@@ -493,6 +496,7 @@ function classesHTML(){
   h+='<section class="sec"><div class="sec-h"><h2>All batches</h2><span>'+S.batches.length+' villages</span></div>';
   if(S.batches.length)h+='<div class="list">'+S.batches.map(function(b){return batchCard(b,false)}).join('')+'</div>';
   h+='<button class="btn block" data-a="addBatch">+ Add batch</button></section>';
+  if(S.school.tag)h+='<p class="foot-tag">'+esc(S.school.tag)+'</p>';
   return h;
 }
 function batchCard(b,isToday){
@@ -663,6 +667,7 @@ function settingsHTML(){
     '<div class="actions" style="display:flex;gap:10px"><button class="btn primary" style="flex:1" data-a="connectSheet">'+(c?'Save and send now':'Connect')+'</button>'+(c?'<button class="btn" data-a="disconnectSheet">Disconnect</button>':'')+'</div>'+
     '<p class="hint" id="sheetMsg" role="status">'+esc(sheetMsg||(S.sheet.last?'Last sent '+new Date(S.sheet.last).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):''))+'</p>'+
     '</div></div></section>';
+  h+='<section class="sec"><div class="sec-h"><h2>School</h2><span>Shown at the top</span></div><div class="row"><button class="row-main" data-a="editSchool">'+avatar(S.school.short,S.school.logo,44)+'<span><span class="name">'+esc(S.school.name)+'</span><br><span class="sub">'+esc(S.school.tag||'')+'</span></span></button><button class="mini" data-a="editSchool">Edit</button></div></section>';
   h+=instructorsHTML();
   h+='<section class="sec"><div class="sec-h"><h2>Copy and backup</h2><span>Paste rows at cell A1</span></div><div class="datagrid"><button class="btn" data-a="exportData" data-v="attendance">Attendance rows</button><button class="btn" data-a="exportData" data-v="fees">Fees received</button><button class="btn" data-a="exportData" data-v="trainers">Trainer pay</button><button class="btn" data-a="exportData" data-v="backup">Backup</button></div><button class="btn block" data-a="openRestore">Restore from backup</button></section>';
   h+='<p class="hint" style="text-align:center">Data is saved on this phone. Keep the sheet connected or take a backup now and then.</p>';
@@ -778,6 +783,8 @@ function sheetHTML(){
   }else if(k==='trainer'){
     ed=sh.id?trainerOf(sh.id):null;
     h='<h2 id="sheetTitle">'+(ed?'Edit trainer':'New trainer')+'</h2>'+photoField(ed?ed.name:'',sh.photo!==undefined?sh.photo:(ed?ed.photo:''))+field('Name','f-name',ed?ed.name:'','text','autocomplete="off"')+field('Phone (optional)','f-phone',ed?ed.phone:'','tel')+field('Pay per class (₹)','f-rate',ed?ed.rate:300,'number','inputmode="numeric" min="0"');
+  }else if(k==='school'){
+    h='<h2 id="sheetTitle">School</h2>'+photoField(S.school.short,sh.photo!==undefined?sh.photo:S.school.logo).replace('<span>Photo</span>','<span>Logo</span>').replace('Choose photo','Choose logo')+field('School name','f-name',S.school.name,'text','autocomplete="off"')+'<div class="two">'+field('Short name','f-short',S.school.short,'text','autocomplete="off" maxlength="5"')+'<span></span></div>'+field('Tagline (optional)','f-tag',S.school.tag,'text','autocomplete="off"');
   }else if(k==='owner'){
     h='<h2 id="sheetTitle">Head sensei</h2>'+photoField(S.owner.name,sh.photo!==undefined?sh.photo:S.owner.photo)+field('Name','f-name',S.owner.name,'text','autocomplete="off"');
   }
@@ -896,6 +903,7 @@ var A={
   addTrainer:function(){openSheet('trainer')},
   editTrainer:function(d){openSheet('trainer',d.id)},
   editOwner:function(){openSheet('owner')},
+  editSchool:function(){openSheet('school')},
   loadSample:function(){S=normalize(seed());save();render()},
   rmPhoto:function(){ui.sheet.photo='';var p=$('photoPrev');if(p)p.innerHTML=avatar(val('f-name'),'',64)},
   exportData:function(d){var e=EXPORTS[d.v];if(!e)return;ui.sheet={kind:'export',title:e[0],help:e[1],text:e[2]()};renderSheet()},
@@ -980,6 +988,10 @@ var A={
         S.students.push(ns);
         if(val('f-paid')==='yes')addPayment(ns,start);
       }
+    }else if(sh.kind==='school'){
+      var sn=val('f-name').trim();if(!sn)return err('Enter the school name.');
+      S.school.name=sn;S.school.short=(val('f-short').trim()||sn.split(/\s+/).map(function(w){return w.charAt(0)}).join('').slice(0,4)).toUpperCase();S.school.tag=val('f-tag').trim();
+      if(sh.photo!==undefined)S.school.logo=sh.photo;
     }else if(sh.kind==='owner'){
       var on=val('f-name').trim();if(!on)return err('Enter your name.');
       S.owner.name=on;if(sh.photo!==undefined)S.owner.photo=sh.photo;
