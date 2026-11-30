@@ -1,4 +1,4 @@
-# WMA Class Attendance
+# Class Attendance
 
 Attendance app for **Werewolf Martial Arts** (Bicholim).
 

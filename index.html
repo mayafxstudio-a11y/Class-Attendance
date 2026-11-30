@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2A2733">
-<title>WMA Class Attendance</title>
+<title>Class Attendance</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Shippori+Mincho:wght@600;800&display=swap" rel="stylesheet">
@@ -316,7 +316,7 @@ function avatar(name,photo,size){
 
 /* ---------- state ---------- */
 function emptyState(){return {v:1,at:0,sample:false,school:defSchool(),owner:{name:'Sensei',photo:''},sheet:{url:'',token:'',auto:true,last:0},batches:[],students:[],trainers:[],sessions:{},payments:[]}}
-function defSchool(){return {name:'Werewolf Martial Arts',short:'WMA',tag:'Keep training until the belt turns black',logo:''}}
+function defSchool(){return {name:'Werewolf Martial Arts',tag:'Keep training until the belt turns black',logo:''}}
 function normalize(o){if(!o.school)o.school=defSchool();if(!o.payments)o.payments=[];if(!o.owner)o.owner={name:'Sensei',photo:''};if(!o.sheet)o.sheet={url:'',token:''};if(o.sheet.auto==null)o.sheet.auto=true;if(!o.sheet.last)o.sheet.last=0;if(!o.sheet.token)o.sheet.token=secretWord();o.trainers.forEach(function(t){if(t.photo==null)t.photo=''});Object.keys(o.sessions||{}).forEach(function(k){var s=o.sessions[k];if(!s.subs){s.subs=(s.by&&s.by!=='me')?[{by:s.by,pay:+s.pay||0,paid:!!s.paid}]:[]}delete s.by;delete s.pay;delete s.paid});return o}
 function subsOf(s){return (s&&s.subs)||[]}
 function takenBySubs(s){return subsOf(s).length>0}
@@ -457,7 +457,7 @@ function headerHTML(){
       '<button class="mini" data-a="editBatch" data-id="'+b.id+'">Edit batch</button></header>';
   }
   var sub=ui.tab==='pay'?'Substitute trainer pay':ui.tab==='summary'?'Attendance and money':ui.tab==='settings'?'Google Sheet, instructors, backup':fmt(today(),{weekday:'long',day:'numeric',month:'long'});
-  return '<header class="top"><div class="stamp" aria-hidden="true">'+(S.school.logo&&S.school.logo.indexOf('data:image/')===0?'<img src="'+esc(S.school.logo)+'" alt="">':esc(S.school.short||'WMA'))+'</div><div class="grow"><h1 class="title">'+esc(S.school.name||'Class Attendance')+'</h1><div class="subtitle">'+esc(sub)+'</div></div>'+
+  return '<header class="top">'+(S.school.logo&&S.school.logo.indexOf('data:image/')===0?'<div class="stamp" aria-hidden="true"><img src="'+esc(S.school.logo)+'" alt=""></div>':'')+'<div class="grow"><h1 class="title">'+esc(S.school.name||'Class Attendance')+'</h1><div class="subtitle">'+esc(sub)+'</div></div>'+
     '<div class="sync '+ui.sync+'" id="sync"><i></i><span>'+syncText()+'</span></div></header>';
 }
 function daysText(b){
@@ -667,7 +667,7 @@ function settingsHTML(){
     '<div class="actions" style="display:flex;gap:10px"><button class="btn primary" style="flex:1" data-a="connectSheet">'+(c?'Save and send now':'Connect')+'</button>'+(c?'<button class="btn" data-a="disconnectSheet">Disconnect</button>':'')+'</div>'+
     '<p class="hint" id="sheetMsg" role="status">'+esc(sheetMsg||(S.sheet.last?'Last sent '+new Date(S.sheet.last).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):''))+'</p>'+
     '</div></div></section>';
-  h+='<section class="sec"><div class="sec-h"><h2>School</h2><span>Shown at the top</span></div><div class="row"><button class="row-main" data-a="editSchool">'+avatar(S.school.short,S.school.logo,44)+'<span><span class="name">'+esc(S.school.name)+'</span><br><span class="sub">'+esc(S.school.tag||'')+'</span></span></button><button class="mini" data-a="editSchool">Edit</button></div></section>';
+  h+='<section class="sec"><div class="sec-h"><h2>School</h2><span>Shown at the top</span></div><div class="row"><button class="row-main" data-a="editSchool">'+avatar(S.school.name,S.school.logo,44)+'<span><span class="name">'+esc(S.school.name)+'</span><br><span class="sub">'+esc(S.school.tag||'')+'</span></span></button><button class="mini" data-a="editSchool">Edit</button></div></section>';
   h+=instructorsHTML();
   h+='<section class="sec"><div class="sec-h"><h2>Copy and backup</h2><span>Paste rows at cell A1</span></div><div class="datagrid"><button class="btn" data-a="exportData" data-v="attendance">Attendance rows</button><button class="btn" data-a="exportData" data-v="fees">Fees received</button><button class="btn" data-a="exportData" data-v="trainers">Trainer pay</button><button class="btn" data-a="exportData" data-v="backup">Backup</button></div><button class="btn block" data-a="openRestore">Restore from backup</button></section>';
   h+='<p class="hint" style="text-align:center">Data is saved on this phone. Keep the sheet connected or take a backup now and then.</p>';
@@ -784,7 +784,7 @@ function sheetHTML(){
     ed=sh.id?trainerOf(sh.id):null;
     h='<h2 id="sheetTitle">'+(ed?'Edit trainer':'New trainer')+'</h2>'+photoField(ed?ed.name:'',sh.photo!==undefined?sh.photo:(ed?ed.photo:''))+field('Name','f-name',ed?ed.name:'','text','autocomplete="off"')+field('Phone (optional)','f-phone',ed?ed.phone:'','tel')+field('Pay per class (₹)','f-rate',ed?ed.rate:300,'number','inputmode="numeric" min="0"');
   }else if(k==='school'){
-    h='<h2 id="sheetTitle">School</h2>'+photoField(S.school.short,sh.photo!==undefined?sh.photo:S.school.logo).replace('<span>Photo</span>','<span>Logo</span>').replace('Choose photo','Choose logo')+field('School name','f-name',S.school.name,'text','autocomplete="off"')+'<div class="two">'+field('Short name','f-short',S.school.short,'text','autocomplete="off" maxlength="5"')+'<span></span></div>'+field('Tagline (optional)','f-tag',S.school.tag,'text','autocomplete="off"');
+    h='<h2 id="sheetTitle">School</h2>'+photoField(S.school.name,sh.photo!==undefined?sh.photo:S.school.logo).replace('<span>Photo</span>','<span>Logo</span>').replace('Choose photo','Choose logo')+field('School name','f-name',S.school.name,'text','autocomplete="off"')+field('Tagline (optional)','f-tag',S.school.tag,'text','autocomplete="off"');
   }else if(k==='owner'){
     h='<h2 id="sheetTitle">Head sensei</h2>'+photoField(S.owner.name,sh.photo!==undefined?sh.photo:S.owner.photo)+field('Name','f-name',S.owner.name,'text','autocomplete="off"');
   }
@@ -990,7 +990,7 @@ var A={
       }
     }else if(sh.kind==='school'){
       var sn=val('f-name').trim();if(!sn)return err('Enter the school name.');
-      S.school.name=sn;S.school.short=(val('f-short').trim()||sn.split(/\s+/).map(function(w){return w.charAt(0)}).join('').slice(0,4)).toUpperCase();S.school.tag=val('f-tag').trim();
+      S.school.name=sn;S.school.tag=val('f-tag').trim();
       if(sh.photo!==undefined)S.school.logo=sh.photo;
     }else if(sh.kind==='owner'){
       var on=val('f-name').trim();if(!on)return err('Enter your name.');
