@@ -45,7 +45,7 @@ function writeTab_(ss, name, rows) {
   });
   sh.getRange(1, 1, clean.length, width).setValues(clean);
   sh.getRange(1, 1, 1, width)
-    .setFontWeight('bold').setBackground('#2A2B2F').setFontColor('#FFFFFF');
+    .setFontWeight('bold').setBackground('#2A2733').setFontColor('#FFFFFF');
   sh.setFrozenRows(1);
   sh.autoResizeColumns(1, width);
 }
@@ -58,7 +58,7 @@ function buildSummary_(ss, d) {
   const month = keepMonth ? String(keepMonth) : Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM');
 
   sh.getRange('A1').setValue('Month (yyyy-mm)');
-  sh.getRange('B1').setNumberFormat('@').setValue(month).setBackground('#F4D9D7').setFontWeight('bold');
+  sh.getRange('B1').setNumberFormat('@').setValue(month).setBackground('#ECE3FB').setFontWeight('bold');
 
   const m = '$B$1&"*"';
   const rows = [
@@ -117,5 +117,5 @@ function unique_(rows, col) {
 }
 
 function styleHeader_(range) {
-  range.setFontWeight('bold').setBackground('#2A2B2F').setFontColor('#FFFFFF');
+  range.setFontWeight('bold').setBackground('#2A2733').setFontColor('#FFFFFF');
 }
