@@ -1,0 +1,34 @@
+plugins { id 'com.android.application' }
+
+def ks = rootProject.file('keystore.properties')
+def kp = new Properties()
+if (ks.exists()) kp.load(new FileInputStream(ks))
+
+android {
+    namespace 'com.mayafx.classattendance'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.mayafx.classattendance'
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        release {
+            if (ks.exists()) {
+                storeFile file(kp['storeFile'])
+                storePassword kp['storePassword']
+                keyAlias kp['keyAlias']
+                keyPassword kp['keyPassword']
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (ks.exists()) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
