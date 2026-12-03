@@ -15,3 +15,7 @@ A single-file attendance app for classes held in several villages. Open `index.h
 Data is saved in the browser on the device you use. Use **Summary > Backup** to copy a backup and **Restore from backup** to load it on another device.
 
 To put it online, enable GitHub Pages for this repository (Settings > Pages > Deploy from branch > `main` / root).
+
+## iPhone
+
+Open the GitHub Pages link in **Safari**, tap **Share > Add to Home Screen**. It opens full screen like an app, works offline after the first load, and updates by itself when the site changes. Data stays on that phone, so keep the Google Sheet connected or take a backup now and then.
